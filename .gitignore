@@ -1,1 +1,4 @@
 .env
+__pycache__/
+banned_nicks.json
+banned_nicks.json.tmp

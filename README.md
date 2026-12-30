@@ -1,59 +1,23 @@
-# Telegram Bot for Moderation
+# Telegram name filter
 
-Этот Telegram-бот создан с использованием библиотеки **aiogram**. Бот автоматически модерирует чат, проверяя новые имена и username участников. Есть команды для управления списком запрещённых ников.
+An aiogram bot that checks the **display name** of new members and message authors against a local, case-insensitive substring list. Matches trigger a ban. Try this in an isolated test group first.
 
-## Возможности
+## Setup
 
-- Автоматический кик пользователей с запрещёнными никами
-- Управление списком запрещённых ников:
-  - `/add <ник>` — добавить ник в список
-  - `/del <ник>` — удалить ник из списка
-  - `/change <старый_ник> <новый_ник>` — заменить ник в списке
-  - `/list` — вывести текущий список запрещённых ников
-- Работа в фоне на сервере (через `screen` или `tmux`)
+Use Python 3.12. Copy [.env.example](.env.example) to `.env`, add your bot token and set `ADMIN_IDS` to a comma-separated list of numeric Telegram IDs. Only these accounts can edit the filter.
 
-## Установка
-
-1. Клонируйте репозиторий:
-git clone https://github.com/yourusername/telegram-bot.git
-cd telegram-bot
-
-
-2. Установите зависимости:
-pip install -r requirements.txt
-
-
-3. Создайте файл `.env` в корне проекта и добавьте в него токен бота:
-BOT_TOKEN=ваш_токен_бота
-
-
-## Запуск
-
-Для запуска бота:
+```sh
+python -m pip install -r requirements.txt
 python bot.py
+```
 
+Give the bot permission to ban members. The first run creates an empty `banned_nicks.json`. Every group using the same process shares the list. Keep the file out of Git.
 
-Для запуска в фоне:
-screen -S tg_bot
-python bot.py
+| Command | Effect |
+| --- | --- |
+| `/add example` | Add a substring |
+| `/change example sample` | Replace a substring |
+| `/del sample` | Remove it |
+| `/list` | Inspect current rules |
 
-
-Для выхода из screen без остановки бота: `Ctrl + A`, затем `D`.
-
-Для возврата к сессии:
-screen -r tg_bot
-
-И перезапустите бот.
-
-## Требования
-
-- Python 3.9+
-- aiogram
-- python-dotenv
-
-## Примечания
-
-Все команды управления списком доступны только указанному в коде пользователю (по username).
-
-
-
+[Source](bot.py) · [Example configuration](.env.example)

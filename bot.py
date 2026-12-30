@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_USERNAMES = ["Scaifoll", "D0DJERyyy", "mizasol"]
+ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
 
 BANNED_FILE = "banned_nicks.json"
 
@@ -36,23 +36,27 @@ def load_banned_nicks():
 
 BANNED_NICKS = load_banned_nicks()
 
+def save_banned_nicks(nicks):
+    temporary = BANNED_FILE + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as file:
+        json.dump(nicks, file, ensure_ascii=False, indent=2)
+    os.replace(temporary, BANNED_FILE)
+
+
 def is_admin(message: types.Message) -> bool:
-    username = (message.from_user.username or "").lower()
-    return username in [u.lower() for u in ADMIN_USERNAMES]
+    return bool(message.from_user and message.from_user.id in ADMIN_IDS)
+
 
 @dp.chat_member()
 async def check_new_member(event: types.ChatMemberUpdated):
     user = event.new_chat_member.user
     if (event.new_chat_member.status == ChatMemberStatus.MEMBER and 
         event.old_chat_member.status in {ChatMemberStatus.LEFT, ChatMemberStatus.KICKED}):
-        logging.info(f"Новый участник: {user.id} @{user.username} {user.full_name} в чате {event.chat.id}")
         await validate_user(event.chat.id, user)
 
 @dp.message(Command("help"))
 async def cmd_help(message: types.Message):
-    logging.info(f"Команда /help от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id})")
     if not is_admin(message):
-        logging.warning(f"Доступ запрещён @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id}) на /help")
         await message.reply("Доступ запрещён.")
         return
 
@@ -70,18 +74,15 @@ async def validate_user(chat_id, user: types.User):
     display_name = f"{user.first_name or ''} {user.last_name or ''}".strip().lower()
     username = (user.username or "").lower()
 
-    if any(banned in display_name for banned in BANNED_NICKS):
+    if any(banned and banned in display_name for banned in BANNED_NICKS):
         try:
             await bot.ban_chat_member(chat_id, user.id)
-            logging.info(f"Бан пользователя {user.id} @{username} ({display_name}) из чата {chat_id}")
         except Exception as e:
             logging.error(f"Ошибка при бане пользователя {user.id} @{username}: {e}")
 
 @dp.message(Command("add"))
 async def cmd_add(message: types.Message):
-    logging.info(f"Команда /add от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id})")
     if not is_admin(message):
-        logging.warning(f"Доступ запрещён @{message.from_user.username} на /add")
         await message.reply("Доступ запрещён.")
         return
 
@@ -100,9 +101,7 @@ async def cmd_add(message: types.Message):
 
 @dp.message(Command("del"))
 async def cmd_del(message: types.Message):
-    logging.info(f"Команда /del от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id}")
     if not is_admin(message):
-        logging.warning(f"Доступ запрещён @{message.from_user.username} на /del")
         await message.reply("Доступ запрещён.")
         return
 
@@ -121,9 +120,7 @@ async def cmd_del(message: types.Message):
 
 @dp.message(Command("change"))
 async def cmd_change(message: types.Message):
-    logging.info(f"Команда /change от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id})")
     if not is_admin(message):
-        logging.warning(f"Доступ запрещён @{message.from_user.username} на /change")
         await message.reply("Доступ запрещён.")
         return
 
@@ -148,9 +145,7 @@ async def cmd_change(message: types.Message):
 
 @dp.message(Command("list"))
 async def cmd_list(message: types.Message):
-    logging.info(f"Команда /list от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id})")
     if not is_admin(message):
-        logging.warning(f"Доступ запрещён @{message.from_user.username} на /list")
         await message.reply("Доступ запрещён.")
         return
 
@@ -162,9 +157,8 @@ async def cmd_list(message: types.Message):
 
 @dp.message()
 async def check_message(message: types.Message):
-    if message.text and message.text.startswith("/"):
+    if not message.from_user or (message.text and message.text.startswith("/")):
         return
-    logging.info(f"Сообщение от @{message.from_user.username} ({message.from_user.first_name}) [{message.from_user.id}) в чате {message.chat.id}: {message.text}")
     await validate_user(message.chat.id, message.from_user)
 
 async def main():
